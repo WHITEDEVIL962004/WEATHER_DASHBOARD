@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            transition: background-image 0.5s ease-in-out;
+        }
+
+        .bg-sunny { background-image: url("freepik__the-style-is-candid-image-photography-with-natural__68283.jpeg"); }
+        .bg-rainy { background-image: url("rain-effect-nature-background.jpg"); }
+        .bg-snowy { background-image: url("freepik__the-style-is-candid-image-photography-with-natural__68282.jpeg"); }
+        .bg-cloudy { background-image: url("mesmerizing-view-fresh-green-fields-cloudy-sky.jpg"); }
+        .bg-stormy { background-image: url("freepik__the-style-is-candid-image-photography-with-natural__68284.jpeg"); }
+
+        .content-card {
+            backdrop-filter: blur(10px) saturate(150%);
+            -webkit-backdrop-filter: blur(10px) saturate(150%);
+            background-color: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .sun { animation: spin 15s linear infinite; transform-origin: center; }
+        .cloud { animation: float 6s ease-in-out infinite; }
+        .rain-drop { animation: fall 1s linear infinite; }
+        .lightning { animation: flash 2s linear infinite; }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes fall { from { transform: translateY(-100%); opacity: 1; } to { transform: translateY(100%); opacity: 0; } }
+        @keyframes flash { 0%, 50%, 100% { opacity: 0; } 51%, 53% { opacity: 1; } }
+    </style>
+</head>
+<body class="bg-cover bg-center text-white">
+
+    <div class="w-full min-h-screen p-4 md:p-8 flex flex-col">
+        <div class="w-full max-w-5xl mx-auto">
+            <form id="searchForm" class="flex mb-6">
+                <input type="text" id="locationInput" placeholder="Enter a city name..." class="flex-grow p-3 rounded-l-lg bg-black/30 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <button type="submit" class="bg-blue-500 hover:bg-blue-600 font-bold p-3 rounded-r-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                </button>
+            </form>
+
+            <div id="weatherDisplay" class="hidden content-card rounded-2xl shadow-2xl p-6 md:p-8 mb-8">
+                 <div id="loader" class="hidden my-8"><svg class="animate-spin h-10 w-10 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></div>
+                 <div id="weatherData" class="hidden">
+                     <div class="flex flex-col md:flex-row justify-between items-center">
+                         <div>
+                             <h2 id="cityName" class="text-4xl md:text-5xl font-bold">City Name</h2>
+                             <p id="weatherDescription" class="text-xl capitalize">Description</p>
+                         </div>
+                         <div class="flex items-center my-4 md:my-0">
+                             <div id="weatherIconContainer" class="w-24 h-24 -ml-4"></div>
+                             <p id="temperature" class="text-6xl md:text-7xl font-bold">0°</p>
+                         </div>
+                         <div class="grid grid-cols-3 gap-x-6 text-center">
+                             <div><p class="font-semibold">Feels Like</p><p id="feelsLike" class="text-lg">0°</p></div>
+                             <div><p class="font-semibold">Humidity</p><p id="humidity" class="text-lg">0%</p></div>
+                             <div><p class="font-semibold">Wind</p><p id="windSpeed" class="text-lg">0 m/s</p></div>
+                         </div>
+                     </div>
+                     <div id="forecast" class="mt-8 pt-6 border-t border-white/20 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 text-center"></div>
+                 </div>
+                 <div id="errorMessage" class="hidden mt-4 bg-red-500/50 p-3 rounded-lg"><p id="errorText"></p></div>
+            </div>
+        </div>
+
+        <div class="w-full max-w-5xl mx-auto mt-auto">
+             <h3 class="text-2xl font-bold mb-4">Other Cities</h3>
+             <div id="otherCities" class="flex gap-4 overflow-x-auto pb-4 no-scrollbar"></div>
+             <div class="text-center text-xs text-gray-400 mt-4">
+                 <p>Weather data provided by OpenWeatherMap.</p>
+             </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = 'c2e3471c06b3c2c930115507eaa39499';
+        
+        const weatherIcons = {
+            'Clear': `<svg viewBox="0 0 64 64" class="sun"><circle cx="32" cy="32" r="14" fill="#FFD700"/><g stroke="#FFD700" stroke-width="3" stroke-linecap="round"><line x1="32" y1="2" x2="32" y2="8"/><line x1="32" y1="56" x2="32" y2="62"/><line x1="2" y1="32" x2="8" y2="32"/><line x1="56" y1="32" x2="62" y2="32"/><line x1="9.8" y1="9.8" x2="14.2" y2="14.2"/><line x1="49.8" y1="49.8" x2="54.2" y2="54.2"/><line x1="9.8" y1="54.2" x2="14.2" y2="49.8"/><line x1="49.8" y1="14.2" x2="54.2" y2="9.8"/></g></svg>`,
+            'Clouds': `<svg viewBox="0 0 64 64"><path d="M47.2,26.1c-0.3-6.6-5.7-11.9-12.4-11.9c-4.1,0-7.8,2-9.9,5.2c-1.4-0.6-3-1-4.6-1c-4.6,0-8.4,3.8-8.4,8.4c0,0.5,0,1,0.1,1.5C6.9,30.3,3,35.2,3,41c0,6.1,4.9,11,11,11h32c5.5,0,10-4.5,10-10C56,31.5,52.2,27.1,47.2,26.1z" fill="#FFFFFF" class="cloud"/></svg>`,
+            'Rain': `<svg viewBox="0 0 64 64"><path d="M47.2,26.1c-0.3-6.6-5.7-11.9-12.4-11.9c-4.1,0-7.8,2-9.9,5.2c-1.4-0.6-3-1-4.6-1c-4.6,0-8.4,3.8-8.4,8.4c0,0.5,0,1,0.1,1.5C6.9,30.3,3,35.2,3,41c0,6.1,4.9,11,11,11h32c5.5,0,10-4.5,10-10C56,31.5,52.2,27.1,47.2,26.1z" fill="#FFFFFF" class="cloud"/><g><path class="rain-drop" fill="none" stroke="#4487E2" stroke-width="2" stroke-linecap="round" d="M28,45v10"/><path class="rain-drop" style="animation-delay: 0.5s;" fill="none" stroke="#4487E2" stroke-width="2" stroke-linecap="round" d="M36,45v10"/><path class="rain-drop" style="animation-delay: 0.2s;" fill="none" stroke="#4487E2" stroke-width="2" stroke-linecap="round" d="M44,45v10"/></g></svg>`,
+            'Thunderstorm': `<svg viewBox="0 0 64 64"><path d="M47.2,26.1c-0.3-6.6-5.7-11.9-12.4-11.9c-4.1,0-7.8,2-9.9,5.2c-1.4-0.6-3-1-4.6-1c-4.6,0-8.4,3.8-8.4,8.4c0,0.5,0,1,0.1,1.5C6.9,30.3,3,35.2,3,41c0,6.1,4.9,11,11,11h32c5.5,0,10-4.5,10-10C56,31.5,52.2,27.1,47.2,26.1z" fill="#9CA3AF" class="cloud"/><polygon class="lightning" fill="#FFD700" points="32,42 38,52 30,52 36,62"/></svg>`,
+            'Snow': `<svg viewBox="0 0 64 64"><path d="M47.2,26.1c-0.3-6.6-5.7-11.9-12.4-11.9c-4.1,0-7.8,2-9.9,5.2c-1.4-0.6-3-1-4.6-1c-4.6,0-8.4,3.8-8.4,8.4c0,0.5,0,1,0.1,1.5C6.9,30.3,3,35.2,3,41c0,6.1,4.9,11,11,11h32c5.5,0,10-4.5,10-10C56,31.5,52.2,27.1,47.2,26.1z" fill="#FFFFFF" class="cloud"/><g fill="#FFFFFF"><path class="rain-drop" d="M28 48 l -2 2 l 2 2 l 2 -2 l -2 -2 l 0 4 l -2 -2 l 2 -2 l 2 2 l 2 -2 l -2 -2 l 0 4"/><path class="rain-drop" style="animation-delay: 0.5s;" d="M36 48 l -2 2 l 2 2 l 2 -2 l -2 -2 l 0 4 l -2 -2 l 2 -2 l 2 2 l 2 -2 l -2 -2 l 0 4"/><path class="rain-drop" style="animation-delay: 0.2s;" d="M44 48 l -2 2 l 2 2 l 2 -2 l -2 -2 l 0 4 l -2 -2 l 2 -2 l 2 2 l 2 -2 l -2 -2 l 0 4"/></g></svg>`,
+            'default': `<svg viewBox="0 0 64 64"><path d="M47.2,26.1c-0.3-6.6-5.7-11.9-12.4-11.9c-4.1,0-7.8,2-9.9,5.2c-1.4-0.6-3-1-4.6-1c-4.6,0-8.4,3.8-8.4,8.4c0,0.5,0,1,0.1,1.5C6.9,30.3,3,35.2,3,41c0,6.1,4.9,11,11,11h32c5.5,0,10-4.5,10-10C56,31.5,52.2,27.1,47.2,26.1z" fill="#FFFFFF" class="cloud"/></svg>`
+        };
+        
+        const domElements = {
+            body: document.body, searchForm: document.getElementById('searchForm'), locationInput: document.getElementById('locationInput'), weatherDisplay: document.getElementById('weatherDisplay'), loader: document.getElementById('loader'), weatherDataEl: document.getElementById('weatherData'), errorMessage: document.getElementById('errorMessage'), errorText: document.getElementById('errorText'), forecastEl: document.getElementById('forecast'), otherCitiesEl: document.getElementById('otherCities'), cityName: document.getElementById('cityName'), temperature: document.getElementById('temperature'), weatherDescription: document.getElementById('weatherDescription'), feelsLike: document.getElementById('feelsLike'), humidity: document.getElementById('humidity'), windSpeed: document.getElementById('windSpeed'), weatherIconContainer: document.getElementById('weatherIconContainer')
+        };
+        
+        const showLoader = () => { domElements.weatherDisplay.classList.remove('hidden'); domElements.loader.classList.remove('hidden'); domElements.weatherDataEl.classList.add('hidden'); domElements.errorMessage.classList.add('hidden'); };
+        const showError = (message) => { domElements.loader.classList.add('hidden'); domElements.weatherDataEl.classList.add('hidden'); domElements.errorText.textContent = message; domElements.errorMessage.classList.remove('hidden'); domElements.errorMessage.classList.add('fade-in'); };
+        const showWeatherData = () => { domElements.loader.classList.add('hidden'); domElements.errorMessage.classList.add('hidden'); domElements.weatherDataEl.classList.remove('hidden'); domElements.weatherDataEl.classList.add('fade-in'); };
+        
+        const updateUI = (data, forecastData) => {
+            domElements.cityName.textContent = data.name;
+            domElements.temperature.textContent = `${Math.round(data.main.temp)}°`;
+            domElements.weatherDescription.textContent = data.weather[0].description;
+            domElements.feelsLike.textContent = `${Math.round(data.main.feels_like)}°`;
+            domElements.humidity.textContent = `${data.main.humidity}%`;
+            domElements.windSpeed.textContent = `${data.wind.speed} m/s`;
+            
+            const condition = data.weather[0].main;
+            domElements.weatherIconContainer.innerHTML = weatherIcons[condition] || weatherIcons['default'];
+            
+            const backgroundClasses = ['bg-sunny', 'bg-rainy', 'bg-snowy', 'bg-cloudy', 'bg-stormy'];
+            domElements.body.classList.remove(...backgroundClasses);
+            
+            switch (condition) {
+                case 'Clear': domElements.body.classList.add('bg-sunny'); break;
+                case 'Rain':
+                case 'Drizzle': domElements.body.classList.add('bg-rainy'); break;
+                case 'Snow': domElements.body.classList.add('bg-snowy'); break;
+                case 'Thunderstorm': domElements.body.classList.add('bg-stormy'); break;
+                default: domElements.body.classList.add('bg-cloudy'); break;
+            }
+
+            domElements.forecastEl.innerHTML = '';
+            const dailyForecasts = forecastData.list.filter(item => item.dt_txt.includes("12:00:00"));
+            dailyForecasts.slice(0, 5).forEach(day => {
+                const date = new Date(day.dt * 1000);
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                domElements.forecastEl.innerHTML += `<div class="text-center"><p class="font-semibold">${dayName}</p><img src="https://openweathermap.org/img/wn/${day.weather[0].icon}@2x.png" alt="${day.weather[0].description}" class="w-12 h-12 mx-auto"><p>${Math.round(day.main.temp)}°C</p></div>`;
+            });
+            showWeatherData();
+        };
+
+        const fetchAllWeatherData = async (location) => {
+            showLoader();
+            const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${location}&appid=${apiKey}&units=metric`;
+            const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${location}&appid=${apiKey}&units=metric`;
+            try {
+                const [weatherResponse, forecastResponse] = await Promise.all([fetch(weatherUrl), fetch(forecastUrl)]);
+                if (!weatherResponse.ok) throw new Error(`City not found: "${location}"`);
+                if (!forecastResponse.ok) throw new Error(`Could not fetch forecast data.`);
+                updateUI(await weatherResponse.json(), await forecastResponse.json());
+            } catch (error) { showError(error.message); }
+        };
+        
+        const fetchCityCardData = async (city) => {
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+            try {
+                const response = await fetch(url);
+                if (!response.ok) return;
+                const data = await response.json();
+                const cityCard = document.createElement('div');
+                cityCard.className = "content-card rounded-lg p-4 flex-shrink-0 w-36 text-center cursor-pointer hover:border-blue-400 transition-all";
+                cityCard.innerHTML = `<p class="font-bold">${data.name}</p><img src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png" class="w-12 h-12 mx-auto"><p class="text-2xl">${Math.round(data.main.temp)}°C</p>`;
+                cityCard.addEventListener('click', () => fetchAllWeatherData(data.name));
+                domElements.otherCitiesEl.appendChild(cityCard);
+            } catch (error) { console.error(`Could not fetch weather for ${city}`); }
+        };
+
+        domElements.searchForm.addEventListener('submit', e => { e.preventDefault(); const location = domElements.locationInput.value.trim(); if (location) fetchAllWeatherData(location); });
+
+        window.addEventListener('load', () => {
+            domElements.body.classList.add('bg-cloudy');
+            
+            const nearbyCities = ['Ghaziabad', 'Meerut', 'Noida', 'Delhi', 'Gurgaon', 'Faridabad', 'Bulandshahr', 'Moradabad', 'Aligarh', 'Agra', 'Bareilly', 'Saharanpur', 'Muzaffarnagar', 'Panipat', 'Sonipat'];
+            domElements.otherCitiesEl.innerHTML = '';
+            nearbyCities.forEach(fetchCityCardData);
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async position => {
+                    const { latitude, longitude } = position.coords;
+                    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=metric`;
+                    try {
+                        const response = await fetch(url);
+                        const data = await response.json();
+                        fetchAllWeatherData(data.name);
+                    } catch (error) {
+                        console.error("Error fetching weather by geolocation", error);
+                        fetchAllWeatherData('Hapur');
+                    }
+                }, () => { 
+                    fetchAllWeatherData('Hapur'); 
+                });
+            } else {
+                fetchAllWeatherData('Hapur');
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
